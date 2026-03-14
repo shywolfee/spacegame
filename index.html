@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StarMOO - Space MOO</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #000; color: #0f0; font-family: 'Courier New', monospace; height: 100vh; display: flex; flex-direction: column; }
+#game-container { display: flex; flex: 1; overflow: hidden; }
+#main-panel { flex: 1; display: flex; flex-direction: column; border-right: 1px solid #0a0; }
+#output { flex: 1; overflow-y: auto; padding: 10px; font-size: 14px; line-height: 1.4; }
+#input-line { display: flex; border-top: 1px solid #0a0; padding: 6px 10px; background: #001100; }
+#input-line span { color: #0f0; margin-right: 6px; }
+#cmd { flex: 1; background: transparent; border: none; color: #0f0; font-family: inherit; font-size: 14px; outline: none; }
+#side-panel { width: 340px; display: flex; flex-direction: column; }
+#radar-container { height: 360px; border-bottom: 1px solid #0a0; padding: 6px; }
+#radar-container h3 { text-align: center; font-size: 12px; color: #0a0; margin-bottom: 4px; }
+#radar { width: 100%; height: 320px; }
+#info-panel { flex: 1; overflow-y: auto; padding: 10px; font-size: 12px; color: #0a0; }
+#info-panel h3 { color: #0f0; margin-bottom: 6px; }
+.info-row { display: flex; justify-content: space-between; margin: 2px 0; }
+.info-label { color: #080; }
+.info-val { color: #0f0; }
+.cyan { color: #0ff; }
+.yellow { color: #ff0; }
+.red { color: #f44; }
+.white { color: #fff; }
+.green { color: #0f0; }
+.dim { color: #060; }
+.magenta { color: #f0f; }
+.bold { font-weight: bold; }
+#output::-webkit-scrollbar { width: 6px; }
+#output::-webkit-scrollbar-track { background: #001100; }
+#output::-webkit-scrollbar-thumb { background: #0a0; }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div id="main-panel">
+    <div id="output"></div>
+    <div id="input-line">
+      <span>&gt;</span>
+      <input id="cmd" type="text" autofocus autocomplete="off" spellcheck="false">
+    </div>
+  </div>
+  <div id="side-panel">
+    <div id="radar-container">
+      <h3>[ RADAR ]</h3>
+      <canvas id="radar" width="340" height="320"></canvas>
+    </div>
+    <div id="info-panel"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  StarMOO — A Space MOO in HTML
+// ============================================================
+
+const output = document.getElementById('output');
+const cmdInput = document.getElementById('cmd');
+const radarCanvas = document.getElementById('radar');
+const radarCtx = radarCanvas.getContext('2d');
+const infoPanel = document.getElementById('info-panel');
+
+// ---- Utilities ----
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function degToRad(d) { return d * Math.PI / 180; }
+function radToDeg(r) { return r * 180 / Math.PI; }
+function dist3(a, b) { return Math.sqrt((a.x-b.x)**2 + (a.y-b.y)**2 + (a.z-b.z)**2); }
+function dist2(a, b) { return Math.sqrt((a.x-b.x)**2 + (a.y-b.y)**2); }
+function fmtDist(d) {
+  if (d < 1) return (d * 1000).toFixed(0) + ' km';
+  if (d < 100) return d.toFixed(2) + ' AU';
+  if (d < 10000) return (d / 100).toFixed(2) + ' LY';
+  return (d / 100000).toFixed(2) + ' kLY';
+}
+function fmtCoord(v) { return `(${v.x.toFixed(1)}, ${v.y.toFixed(1)}, ${v.z.toFixed(1)})`; }
+
+// ---- Print to terminal ----
+function print(html) {
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  output.appendChild(div);
+  output.scrollTop = output.scrollHeight;
+}
+function printLines(lines) { lines.forEach(l => print(l)); }
+function printBlank() { print('&nbsp;'); }
+function printSep() { print('<span class="dim">─────────────────────────────────────────────────────────</span>'); }
+
+// ============================================================
+//  UNIVERSE GENERATION
+// ============================================================
+
+const OBJECT_TYPES = { STAR: 'Star', PLANET: 'Planet', MOON: 'Moon', STATION: 'Station', ASTEROID: 'Asteroid Belt', GATE: 'Jump Gate' };
+
+let universe = { galaxies: [] };
+let allObjects = [];
+let allSystems = [];
+
+function makeId() { return Math.random().toString(36).substr(2, 8); }
+
+function createUniverse() {
+  // Galaxy: Milky Way
+  const milkyWay = {
+    name: 'Milky Way', type: 'galaxy',
+    clusters: []
+  };
+
+  // Cluster: Local Cluster (contains Sol + nearby systems)
+  const localCluster = {
+    name: 'Local Cluster', type: 'cluster',
+    offset: { x: 0, y: 0, z: 0 },
+    systems: []
+  };
+
+  // --- Sol System ---
+  const sol = createSystem('Sol', 0, 0, 0, {
+    starName: 'Sol', starClass: 'G2V', starColor: '#ff0',
+    planets: [
+      { name: 'Mercury', dist: 0.4, radius: 0.38, color: '#aaa', moons: [] },
+      { name: 'Venus', dist: 0.7, radius: 0.95, color: '#fa0', moons: [] },
+      { name: 'Earth', dist: 1.0, radius: 1.0, color: '#4af', moons: [
+        { name: 'Luna', dist: 0.03, color: '#ccc' }
+      ], station: { name: 'Sol Station Alpha', dist: 0.02 } },
+      { name: 'Mars', dist: 1.5, radius: 0.53, color: '#f64', moons: [
+        { name: 'Phobos', dist: 0.015, color: '#999' },
+        { name: 'Deimos', dist: 0.025, color: '#888' }
+      ] },
+      { name: 'Jupiter', dist: 5.2, radius: 11.2, color: '#fa8', moons: [
+        { name: 'Io', dist: 0.06, color: '#fa0' },
+        { name: 'Europa', dist: 0.09, color: '#adf' },
+        { name: 'Ganymede', dist: 0.14, color: '#aaa' },
+        { name: 'Callisto', dist: 0.25, color: '#888' }
+      ] },
+      { name: 'Saturn', dist: 9.5, radius: 9.4, color: '#fda', moons: [
+        { name: 'Titan', dist: 0.16, color: '#fa0' },
+        { name: 'Enceladus', dist: 0.06, color: '#def' }
+      ] },
+      { name: 'Uranus', dist: 19.2, radius: 4.0, color: '#aef', moons: [] },
+      { name: 'Neptune', dist: 30.1, radius: 3.9, color: '#44f', moons: [
+        { name: 'Triton', dist: 0.05, color: '#aaa' }
+      ] }
+    ],
+    asteroidBelt: { name: 'Asteroid Belt', innerDist: 2.2, outerDist: 3.3 },
+    gates: [
+      { name: 'Sol-Alpha Gate', dist: 35, angle: 45 },
+      { name: 'Sol-Proxima Gate', dist: 38, angle: 200 }
+    ]
+  });
+
+  // --- Alpha Centauri ---
+  const alphaCen = createSystem('Alpha Centauri', 430, 120, -60, {
+    starName: 'Alpha Centauri A', starClass: 'G2V', starColor: '#ff0',
+    planets: [
+      { name: 'New Terra', dist: 1.1, radius: 1.1, color: '#4c8', moons: [
+        { name: 'Artemis', dist: 0.03, color: '#bbb' }
+      ], station: { name: 'Centauri Station', dist: 0.02 } },
+      { name: 'Hades', dist: 0.5, radius: 0.6, color: '#f80', moons: [] },
+      { name: 'Frostheim', dist: 4.8, radius: 2.1, color: '#89f', moons: [] }
+    ],
+    gates: [
+      { name: 'Alpha-Sol Gate', dist: 20, angle: 225 },
+      { name: 'Alpha-Sirius Gate', dist: 22, angle: 90 }
+    ]
+  });
+
+  // --- Sirius ---
+  const sirius = createSystem('Sirius', 860, -200, 150, {
+    starName: 'Sirius A', starClass: 'A1V', starColor: '#aaf',
+    planets: [
+      { name: 'Helios Prime', dist: 2.0, radius: 1.5, color: '#ffa', moons: [
+        { name: 'Shade', dist: 0.04, color: '#666' }
+      ], station: { name: 'Sirius Starport', dist: 0.03 } },
+      { name: 'Cinder', dist: 0.8, radius: 0.7, color: '#f44', moons: [] },
+      { name: 'Glacius', dist: 8.0, radius: 3.0, color: '#8df', moons: [
+        { name: 'Frost', dist: 0.1, color: '#cef' }
+      ] }
+    ],
+    gates: [
+      { name: 'Sirius-Alpha Gate', dist: 25, angle: 270 }
+    ]
+  });
+
+  // --- Proxima Centauri ---
+  const proxima = createSystem('Proxima Centauri', 420, 135, -40, {
+    starName: 'Proxima Centauri', starClass: 'M5.5Ve', starColor: '#f44',
+    planets: [
+      { name: 'Proxima b', dist: 0.05, radius: 1.1, color: '#a64', moons: [], station: { name: 'Proxima Outpost', dist: 0.01 } },
+      { name: 'Proxima c', dist: 1.5, radius: 7.0, color: '#88a', moons: [
+        { name: 'Haven', dist: 0.08, color: '#6a8' }
+      ] }
+    ],
+    gates: [
+      { name: 'Proxima-Sol Gate', dist: 12, angle: 20 }
+    ]
+  });
+
+  // --- Tau Ceti ---
+  const tauCeti = createSystem('Tau Ceti', -300, 400, 80, {
+    starName: 'Tau Ceti', starClass: 'G8.5V', starColor: '#fd0',
+    planets: [
+      { name: 'Tau Ceti e', dist: 0.55, radius: 1.8, color: '#a86', moons: [] },
+      { name: 'Tau Ceti f', dist: 1.35, radius: 1.9, color: '#6a4', moons: [
+        { name: 'Verdant', dist: 0.04, color: '#4a4' }
+      ], station: { name: 'Tau Station', dist: 0.02 } },
+      { name: 'Tau Ceti g', dist: 3.0, radius: 0.8, color: '#aaa', moons: [] }
+    ],
+    gates: [
+      { name: 'Tau-Sol Gate', dist: 18, angle: 150 }
+    ]
+  });
+
+  // --- Epsilon Eridani ---
+  const epsEri = createSystem('Epsilon Eridani', 200, -500, -120, {
+    starName: 'Epsilon Eridani', starClass: 'K2V', starColor: '#fa0',
+    planets: [
+      { name: 'Aegir', dist: 3.4, radius: 1.5, color: '#48a', moons: [
+        { name: 'Ran', dist: 0.06, color: '#aaa' }
+      ] },
+      { name: 'Dustball', dist: 0.8, radius: 0.4, color: '#a86', moons: [], station: { name: 'Eridani Depot', dist: 0.015 } }
+    ],
+    asteroidBelt: { name: 'Eridani Belt', innerDist: 1.5, outerDist: 2.5 },
+    gates: [
+      { name: 'Eridani-Sol Gate', dist: 15, angle: 310 }
+    ]
+  });
+
+  localCluster.systems.push(sol, alphaCen, sirius, proxima, tauCeti, epsEri);
+  milkyWay.clusters.push(localCluster);
+
+  // Outer cluster
+  const outerCluster = {
+    name: 'Outer Rim', type: 'cluster',
+    offset: { x: 5000, y: 0, z: 0 },
+    systems: []
+  };
+
+  const vega = createSystem('Vega', 5000, 200, 100, {
+    starName: 'Vega', starClass: 'A0V', starColor: '#ccf',
+    planets: [
+      { name: 'Vega Prime', dist: 3.0, radius: 2.5, color: '#8af', moons: [
+        { name: 'Lux', dist: 0.05, color: '#fff' }
+      ], station: { name: 'Vega Citadel', dist: 0.04 } },
+      { name: 'Scorchworld', dist: 0.6, radius: 0.8, color: '#f60', moons: [] }
+    ],
+    gates: [
+      { name: 'Vega-Sol Gate', dist: 20, angle: 180 }
+    ]
+  });
+
+  const betelgeuse = createSystem('Betelgeuse', 6400, -800, 400, {
+    starName: 'Betelgeuse', starClass: 'M1Ia', starColor: '#f40',
+    planets: [
+      { name: 'Ember', dist: 50, radius: 4.0, color: '#f84', moons: [] },
+      { name: 'Titan\'s Rest', dist: 120, radius: 8.0, color: '#a64', moons: [
+        { name: 'Ash', dist: 0.5, color: '#888' },
+        { name: 'Soot', dist: 1.0, color: '#666' }
+      ], station: { name: 'Betelgeuse Outpost', dist: 0.8 } }
+    ],
+    gates: [
+      { name: 'Betelgeuse-Vega Gate', dist: 150, angle: 90 }
+    ]
+  });
+
+  outerCluster.systems.push(vega, betelgeuse);
+  milkyWay.clusters.push(outerCluster);
+
+  universe.galaxies.push(milkyWay);
+}
+
+function createSystem(name, sx, sy, sz, cfg) {
+  const sys = {
+    id: makeId(),
+    name: name,
+    type: 'system',
+    pos: { x: sx, y: sy, z: sz },
+    objects: []
+  };
+
+  // Star
+  const star = {
+    id: makeId(), name: cfg.starName, objType: OBJECT_TYPES.STAR,
+    starClass: cfg.starClass, color: cfg.starColor,
+    system: sys, orbitParent: null, orbitDist: 0, orbitAngle: 0, orbitSpeed: 0,
+    pos: { x: sx, y: sy, z: sz }
+  };
+  sys.objects.push(star);
+  allObjects.push(star);
+
+  // Planets
+  if (cfg.planets) {
+    cfg.planets.forEach((pcfg, pi) => {
+      const angle = Math.random() * 360;
+      const speed = 360 / (pcfg.dist * 60); // degrees per tick
+      const px = sx + pcfg.dist * Math.cos(degToRad(angle));
+      const py = sy + pcfg.dist * Math.sin(degToRad(angle));
+      const planet = {
+        id: makeId(), name: pcfg.name, objType: OBJECT_TYPES.PLANET,
+        color: pcfg.color, radius: pcfg.radius,
+        system: sys, orbitParent: star, orbitDist: pcfg.dist,
+        orbitAngle: angle, orbitSpeed: speed,
+        pos: { x: px, y: py, z: sz }
+      };
+      sys.objects.push(planet);
+      allObjects.push(planet);
+
+      // Moons
+      if (pcfg.moons) {
+        pcfg.moons.forEach(mcfg => {
+          const ma = Math.random() * 360;
+          const moon = {
+            id: makeId(), name: mcfg.name, objType: OBJECT_TYPES.MOON,
+            color: mcfg.color,
+            system: sys, orbitParent: planet, orbitDist: mcfg.dist,
+            orbitAngle: ma, orbitSpeed: 360 / (mcfg.dist * 20),
+            pos: { x: px + mcfg.dist * Math.cos(degToRad(ma)), y: py + mcfg.dist * Math.sin(degToRad(ma)), z: sz }
+          };
+          sys.objects.push(moon);
+          allObjects.push(moon);
+        });
+      }
+
+      // Station
+      if (pcfg.station) {
+        const sa = Math.random() * 360;
+        const station = {
+          id: makeId(), name: pcfg.station.name, objType: OBJECT_TYPES.STATION,
+          color: '#fff',
+          system: sys, orbitParent: planet, orbitDist: pcfg.station.dist,
+          orbitAngle: sa, orbitSpeed: 360 / (pcfg.station.dist * 15),
+          pos: { x: px + pcfg.station.dist * Math.cos(degToRad(sa)), y: py + pcfg.station.dist * Math.sin(degToRad(sa)), z: sz }
+        };
+        sys.objects.push(station);
+        allObjects.push(station);
+      }
+    });
+  }
+
+  // Asteroid belt
+  if (cfg.asteroidBelt) {
+    const ab = cfg.asteroidBelt;
+    const belt = {
+      id: makeId(), name: ab.name, objType: OBJECT_TYPES.ASTEROID,
+      color: '#864',
+      system: sys, orbitParent: star, orbitDist: (ab.innerDist + ab.outerDist) / 2,
+      orbitAngle: 0, orbitSpeed: 0.5,
+      innerDist: ab.innerDist, outerDist: ab.outerDist,
+      pos: { x: sx, y: sy, z: sz }
+    };
+    sys.objects.push(belt);
+    allObjects.push(belt);
+  }
+
+  // Jump gates
+  if (cfg.gates) {
+    cfg.gates.forEach(gcfg => {
+      const ga = gcfg.angle;
+      const gx = sx + gcfg.dist * Math.cos(degToRad(ga));
+      const gy = sy + gcfg.dist * Math.sin(degToRad(ga));
+      const gate = {
+        id: makeId(), name: gcfg.name, objType: OBJECT_TYPES.GATE,
+        color: '#f0f',
+        system: sys, orbitParent: star, orbitDist: gcfg.dist,
+        orbitAngle: ga, orbitSpeed: 0,
+        pos: { x: gx, y: gy, z: sz }
+      };
+      sys.objects.push(gate);
+      allObjects.push(gate);
+    });
+  }
+
+  allSystems.push(sys);
+  return sys;
+}
+
+// ---- Orbit update ----
+function updateOrbits() {
+  allObjects.forEach(obj => {
+    if (obj.orbitParent && obj.orbitSpeed) {
+      obj.orbitAngle = (obj.orbitAngle + obj.orbitSpeed * 0.1) % 360;
+      const p = obj.orbitParent.pos;
+      obj.pos.x = p.x + obj.orbitDist * Math.cos(degToRad(obj.orbitAngle));
+      obj.pos.y = p.y + obj.orbitDist * Math.sin(degToRad(obj.orbitAngle));
+      obj.pos.z = p.z;
+    }
+  });
+}
+
+// ============================================================
+//  PLAYER SHIP
+// ============================================================
+
+const ship = {
+  name: 'ISS Wanderer',
+  pos: { x: 1.0, y: 0.0, z: 0.0 },
+  vel: { x: 0, y: 0, z: 0 },
+  heading: 0,     // yaw in degrees (0=+X, 90=+Y)
+  bearing: 0,     // pitch in degrees (0=level, +90=up)
+  speed: 0,       // current speed (AU/tick)
+  maxSpeed: 2.0,
+  thrust: 0,      // throttle 0-100
+  autopilot: false,
+  autopilotTarget: null,
+  autopilotPhase: 'idle', // idle, accelerating, cruising, decelerating, arrived
+  warpFactor: 1,
+  currentSystem: null,
+  docked: null,
+  hull: 100,
+  fuel: 1000,
+  maxFuel: 1000,
+  sensorRange: 50,
+};
+
+// Computed direction vector from heading + bearing
+function shipDir() {
+  const h = degToRad(ship.heading);
+  const b = degToRad(ship.bearing);
+  return {
+    x: Math.cos(b) * Math.cos(h),
+    y: Math.cos(b) * Math.sin(h),
+    z: Math.sin(b)
+  };
+}
+
+function shipSpeedMag() {
+  return Math.sqrt(ship.vel.x**2 + ship.vel.y**2 + ship.vel.z**2);
+}
+
+// ============================================================
+//  GAME STATE
+// ============================================================
+
+let gameTime = 0;
+let navList = null; // for autopilot nav menu
+let commandHistory = [];
+let historyIndex = -1;
+
+// ============================================================
+//  COMMANDS
+// ============================================================
+
+const commands = {};
+
+function registerCmd(names, fn, help) {
+  const nameArr = Array.isArray(names) ? names : [names];
+  nameArr.forEach(n => { commands[n] = { fn, help, names: nameArr }; });
+}
+
+// --- look ---
+registerCmd(['look', 'l'], () => {
+  const sys = findCurrentSystem();
+  if (ship.docked) {
+    print(`<span class="cyan bold">[ ${ship.docked.name} ]</span>`);
+    print(`You are docked at <span class="white">${ship.docked.name}</span>, orbiting <span class="cyan">${ship.docked.orbitParent ? ship.docked.orbitParent.name : 'unknown'}</span>.`);
+    print(`System: <span class="yellow">${ship.docked.system.name}</span>`);
+    printBlank();
+    print('Type <span class="white">launch</span> to undock, or <span class="white">refuel</span> to refuel.');
+    return;
+  }
+  if (sys) {
+    print(`<span class="cyan bold">[ ${sys.name} System ]</span>`);
+    print(`Your ship drifts through the ${sys.name} system.`);
+  } else {
+    print('<span class="cyan bold">[ Deep Space ]</span>');
+    print('You are in the void between stars.');
+  }
+  printBlank();
+  const nearby = getNearbyObjects(ship.sensorRange);
+  if (nearby.length > 0) {
+    print('<span class="yellow">Nearby objects:</span>');
+    nearby.slice(0, 15).forEach(o => {
+      const d = dist3(ship.pos, o.pos);
+      const typeColor = o.objType === OBJECT_TYPES.STAR ? 'yellow' :
+                        o.objType === OBJECT_TYPES.STATION ? 'white' :
+                        o.objType === OBJECT_TYPES.GATE ? 'magenta' : 'cyan';
+      print(` <span class="${typeColor}">${o.name}</span> <span class="dim">[${o.objType}]</span> - ${fmtDist(d)}`);
+    });
+  } else {
+    print('<span class="dim">No objects detected on sensors.</span>');
+  }
+}, 'Look around');
+
+// --- status ---
+registerCmd(['status', 'stat', 'st'], () => {
+  printSep();
+  print(`<span class="cyan bold">[ ${ship.name} - Status ]</span>`);
+  print(`<span class="dim">Position:</span>  <span class="white">${fmtCoord(ship.pos)}</span>`);
+  print(`<span class="dim">Heading:</span>   <span class="white">${ship.heading.toFixed(1)}&deg;</span>  <span class="dim">Bearing:</span> <span class="white">${ship.bearing.toFixed(1)}&deg;</span>`);
+  const spd = shipSpeedMag();
+  print(`<span class="dim">Speed:</span>     <span class="white">${spd.toFixed(4)} AU/s</span>  <span class="dim">Thrust:</span> <span class="white">${ship.thrust}%</span>`);
+  print(`<span class="dim">Velocity:</span>  <span class="white">(${ship.vel.x.toFixed(4)}, ${ship.vel.y.toFixed(4)}, ${ship.vel.z.toFixed(4)})</span>`);
+  print(`<span class="dim">Mode:</span>      ${ship.autopilot ? '<span class="yellow">AUTOPILOT</span>' : '<span class="green">MANUAL</span>'}${ship.autopilot && ship.autopilotTarget ? ' → <span class="cyan">' + ship.autopilotTarget.name + '</span> [' + ship.autopilotPhase + ']' : ''}`);
+  print(`<span class="dim">Hull:</span>      <span class="${ship.hull > 50 ? 'green' : 'red'}">${ship.hull}%</span>`);
+  print(`<span class="dim">Fuel:</span>      <span class="${ship.fuel > 200 ? 'green' : 'red'}">${ship.fuel.toFixed(0)} / ${ship.maxFuel}</span>`);
+  const sys = findCurrentSystem();
+  print(`<span class="dim">System:</span>    <span class="yellow">${sys ? sys.name : 'Deep Space'}</span>`);
+  if (ship.docked) print(`<span class="dim">Docked:</span>    <span class="white">${ship.docked.name}</span>`);
+  printSep();
+}, 'Ship status');
+
+// --- heading / bearing ---
+registerCmd(['heading', 'head', 'h'], (args) => {
+  if (ship.autopilot) { print('<span class="red">Disable autopilot first (type: man)</span>'); return; }
+  const val = parseFloat(args[0]);
+  if (isNaN(val)) { print(`Current heading: <span class="white">${ship.heading.toFixed(1)}&deg;</span>`); return; }
+  ship.heading = ((val % 360) + 360) % 360;
+  print(`Heading set to <span class="white">${ship.heading.toFixed(1)}&deg;</span>`);
+}, 'Set heading (0-360)');
+
+registerCmd(['bearing', 'bear', 'b'], (args) => {
+  if (ship.autopilot) { print('<span class="red">Disable autopilot first (type: man)</span>'); return; }
+  const val = parseFloat(args[0]);
+  if (isNaN(val)) { print(`Current bearing: <span class="white">${ship.bearing.toFixed(1)}&deg;</span>`); return; }
+  ship.bearing = clamp(val, -90, 90);
+  print(`Bearing set to <span class="white">${ship.bearing.toFixed(1)}&deg;</span>`);
+}, 'Set bearing (-90 to 90)');
+
+// --- thrust ---
+registerCmd(['thrust', 'th', 'throttle'], (args) => {
+  if (ship.autopilot) { print('<span class="red">Disable autopilot first (type: man)</span>'); return; }
+  if (ship.docked) { print('<span class="red">You are docked. Launch first.</span>'); return; }
+  const val = parseInt(args[0]);
+  if (isNaN(val)) { print(`Current thrust: <span class="white">${ship.thrust}%</span>`); return; }
+  ship.thrust = clamp(val, 0, 100);
+  print(`Thrust set to <span class="white">${ship.thrust}%</span>`);
+  if (ship.thrust > 0 && ship.fuel <= 0) {
+    print('<span class="red">WARNING: No fuel remaining!</span>');
+  }
+}, 'Set thrust (0-100%)');
+
+// --- stop ---
+registerCmd(['stop', 'halt', 'all stop'], () => {
+  if (ship.autopilot) { ship.autopilot = false; ship.autopilotTarget = null; ship.autopilotPhase = 'idle'; }
+  ship.thrust = 0;
+  ship.vel = { x: 0, y: 0, z: 0 };
+  ship.speed = 0;
+  print('<span class="yellow">All stop. Engines disengaged, velocity zeroed.</span>');
+}, 'Full stop');
+
+// --- face ---
+registerCmd(['face', 'aim', 'point'], (args) => {
+  if (ship.autopilot) { print('<span class="red">Disable autopilot first (type: man)</span>'); return; }
+  const targetName = args.join(' ');
+  if (!targetName) { print('Usage: face &lt;object name&gt;'); return; }
+  const obj = findObjectByName(targetName);
+  if (!obj) { print(`<span class="red">Unknown object: ${targetName}</span>`); return; }
+  const dx = obj.pos.x - ship.pos.x;
+  const dy = obj.pos.y - ship.pos.y;
+  const dz = obj.pos.z - ship.pos.z;
+  const dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+  ship.heading = ((radToDeg(Math.atan2(dy, dx)) % 360) + 360) % 360;
+  ship.bearing = radToDeg(Math.asin(clamp(dz / dist, -1, 1)));
+  print(`Now facing <span class="cyan">${obj.name}</span> — heading <span class="white">${ship.heading.toFixed(1)}&deg;</span>, bearing <span class="white">${ship.bearing.toFixed(1)}&deg;</span>`);
+}, 'Face an object');
+
+// --- scan ---
+registerCmd(['scan', 'sc'], (args) => {
+  const targetName = args.join(' ');
+  if (targetName) {
+    const obj = findObjectByName(targetName);
+    if (!obj) { print(`<span class="red">Unknown object: ${targetName}</span>`); return; }
+    const d = dist3(ship.pos, obj.pos);
+    printSep();
+    print(`<span class="cyan bold">[ Scan: ${obj.name} ]</span>`);
+    print(`<span class="dim">Type:</span>     <span class="white">${obj.objType}</span>`);
+    print(`<span class="dim">Position:</span> <span class="white">${fmtCoord(obj.pos)}</span>`);
+    print(`<span class="dim">Distance:</span> <span class="white">${fmtDist(d)}</span>`);
+    if (obj.orbitParent) print(`<span class="dim">Orbiting:</span> <span class="cyan">${obj.orbitParent.name}</span> at ${fmtDist(obj.orbitDist)}`);
+    if (obj.starClass) print(`<span class="dim">Class:</span>    <span class="yellow">${obj.starClass}</span>`);
+    if (obj.system) print(`<span class="dim">System:</span>   <span class="yellow">${obj.system.name}</span>`);
+    printSep();
+    return;
+  }
+  // General scan
+  const nearby = getNearbyObjects(ship.sensorRange);
+  printSep();
+  print('<span class="cyan bold">[ Sensor Scan ]</span>');
+  if (nearby.length === 0) {
+    print('<span class="dim">No objects in sensor range.</span>');
+  } else {
+    print(`<span class="dim">Objects within ${ship.sensorRange} AU:</span>`);
+    printBlank();
+    nearby.forEach(o => {
+      const d = dist3(ship.pos, o.pos);
+      const hdg = calcHeadingTo(o.pos);
+      const bear = calcBearingTo(o.pos);
+      const typeColor = o.objType === OBJECT_TYPES.STAR ? 'yellow' :
+                        o.objType === OBJECT_TYPES.STATION ? 'white' :
+                        o.objType === OBJECT_TYPES.GATE ? 'magenta' :
+                        o.objType === OBJECT_TYPES.MOON ? 'dim' : 'cyan';
+      print(` <span class="${typeColor}">${o.name.padEnd(22)}</span> <span class="dim">${o.objType.padEnd(14)}</span> ${fmtDist(d).padStart(12)}  <span class="dim">H:</span>${hdg.toFixed(0).padStart(4)}&deg; <span class="dim">B:</span>${bear.toFixed(0).padStart(4)}&deg;`);
+    });
+  }
+  printSep();
+}, 'Scan nearby or a specific object');
+
+// --- radar ---
+registerCmd(['radar', 'rad'], () => {
+  print('<span class="cyan">Radar is displayed on the right panel. Use <span class="white">scan</span> for detailed data.</span>');
+}, 'View radar');
+
+// --- autopilot toggle ---
+registerCmd(['auto', 'autopilot'], () => {
+  if (ship.docked) { print('<span class="red">Launch first.</span>'); return; }
+  ship.autopilot = true;
+  ship.autopilotPhase = 'idle';
+  ship.autopilotTarget = null;
+  navList = null;
+  print('<span class="yellow">AUTOPILOT ENGAGED.</span> Type <span class="white">nav</span> for destinations.');
+}, 'Engage autopilot');
+
+registerCmd(['man', 'manual'], () => {
+  ship.autopilot = false;
+  ship.autopilotTarget = null;
+  ship.autopilotPhase = 'idle';
+  navList = null;
+  print('<span class="green">MANUAL CONTROL.</span>');
+}, 'Switch to manual');
+
+// --- nav ---
+registerCmd(['nav', 'navigate'], () => {
+  if (!ship.autopilot) { print('<span class="red">Engage autopilot first (type: auto)</span>'); return; }
+  // Build list of all navigable objects sorted by distance
+  const targets = [];
+  allObjects.forEach(obj => {
+    if (obj.objType === OBJECT_TYPES.ASTEROID) return;
+    const d = dist3(ship.pos, obj.pos);
+    targets.push({ obj, dist: d });
+  });
+  targets.sort((a, b) => a.dist - b.dist);
+  navList = targets;
+  printSep();
+  print('<span class="cyan bold">[ Navigation Computer ]</span>');
+  print('<span class="dim">Select a destination by number:</span>');
+  printBlank();
+  targets.slice(0, 30).forEach((t, i) => {
+    const typeColor = t.obj.objType === OBJECT_TYPES.STAR ? 'yellow' :
+                      t.obj.objType === OBJECT_TYPES.STATION ? 'white' :
+                      t.obj.objType === OBJECT_TYPES.GATE ? 'magenta' :
+                      t.obj.objType === OBJECT_TYPES.MOON ? 'dim' : 'cyan';
+    print(` <span class="white">${String(i + 1).padStart(3)}</span>. <span class="${typeColor}">${t.obj.name.padEnd(24)}</span> <span class="dim">${t.obj.objType.padEnd(14)}</span> ${fmtDist(t.dist).padStart(12)}  <span class="dim">${t.obj.system ? t.obj.system.name : ''}</span>`);
+  });
+  if (targets.length > 30) print(`<span class="dim">  ... and ${targets.length - 30} more</span>`);
+  printSep();
+  print('Enter a number to set course, or <span class="white">cancel</span> to abort.');
+}, 'Show navigation destinations');
+
+// --- nav selection (number input) ---
+function handleNavSelection(num) {
+  if (!navList || !ship.autopilot) return false;
+  const idx = num - 1;
+  if (idx < 0 || idx >= navList.length) {
+    print('<span class="red">Invalid selection.</span>');
+    return true;
+  }
+  const target = navList[idx];
+  ship.autopilotTarget = target.obj;
+  ship.autopilotPhase = 'accelerating';
+  navList = null;
+  print(`<span class="yellow">Course set for <span class="cyan bold">${target.obj.name}</span>. Distance: ${fmtDist(target.dist)}.</span>`);
+  print('<span class="dim">Autopilot engaging thrust...</span>');
+  return true;
+}
+
+// --- cancel ---
+registerCmd(['cancel'], () => {
+  if (ship.autopilot && ship.autopilotTarget) {
+    print(`<span class="yellow">Autopilot course to ${ship.autopilotTarget.name} cancelled.</span>`);
+    ship.autopilotTarget = null;
+    ship.autopilotPhase = 'idle';
+  }
+  navList = null;
+}, 'Cancel navigation');
+
+// --- dock ---
+registerCmd(['dock', 'd'], (args) => {
+  if (ship.docked) { print('Already docked.'); return; }
+  const stations = getNearbyObjects(0.1).filter(o => o.objType === OBJECT_TYPES.STATION);
+  if (stations.length === 0) {
+    print('<span class="red">No stations within docking range (0.1 AU).</span>');
+    return;
+  }
+  const target = args.length > 0 ? findObjectByName(args.join(' ')) : stations[0];
+  if (!target || target.objType !== OBJECT_TYPES.STATION) {
+    print('<span class="red">Invalid docking target.</span>');
+    return;
+  }
+  const d = dist3(ship.pos, target.pos);
+  if (d > 0.1) { print('<span class="red">Too far to dock. Get closer.</span>'); return; }
+  ship.docked = target;
+  ship.vel = { x: 0, y: 0, z: 0 };
+  ship.thrust = 0;
+  ship.speed = 0;
+  if (ship.autopilot) { ship.autopilot = false; ship.autopilotTarget = null; ship.autopilotPhase = 'idle'; }
+  print(`<span class="green bold">Docked at ${target.name}.</span>`);
+  print('Use <span class="white">refuel</span> to refuel, or <span class="white">launch</span> to undock.');
+}, 'Dock at a station');
+
+// --- launch ---
+registerCmd(['launch', 'undock'], () => {
+  if (!ship.docked) { print('You are not docked.'); return; }
+  const name = ship.docked.name;
+  ship.docked = null;
+  print(`<span class="green">Undocked from ${name}. You are now in open space.</span>`);
+}, 'Undock from station');
+
+// --- refuel ---
+registerCmd(['refuel', 'fuel'], () => {
+  if (!ship.docked) { print('<span class="red">You must be docked to refuel.</span>'); return; }
+  const needed = ship.maxFuel - ship.fuel;
+  if (needed < 1) { print('Fuel tanks are already full.'); return; }
+  ship.fuel = ship.maxFuel;
+  print(`<span class="green">Refueled ${needed.toFixed(0)} units. Tanks full: ${ship.fuel}/${ship.maxFuel}.</span>`);
+}, 'Refuel at a station');
+
+// --- warp ---
+registerCmd(['warp', 'w'], (args) => {
+  const val = parseInt(args[0]);
+  if (isNaN(val) || val < 1 || val > 10) {
+    print(`Warp factor: <span class="white">${ship.warpFactor}</span>. Set with: warp &lt;1-10&gt;`);
+    return;
+  }
+  ship.warpFactor = val;
+  print(`Warp factor set to <span class="white">${ship.warpFactor}</span>.`);
+}, 'Set warp factor (1-10)');
+
+// --- systems ---
+registerCmd(['systems', 'sys'], () => {
+  printSep();
+  print('<span class="cyan bold">[ Known Star Systems ]</span>');
+  allSystems.forEach(sys => {
+    const d = dist3(ship.pos, sys.pos);
+    const star = sys.objects.find(o => o.objType === OBJECT_TYPES.STAR);
+    print(` <span class="yellow">${sys.name.padEnd(22)}</span> <span class="dim">${star ? star.starClass : ''}</span>  ${fmtDist(d).padStart(12)}`);
+  });
+  printSep();
+}, 'List known systems');
+
+// --- map ---
+registerCmd(['map'], () => {
+  printSep();
+  print('<span class="cyan bold">[ Galaxy Map ]</span>');
+  universe.galaxies.forEach(gal => {
+    print(`<span class="white bold">${gal.name}</span>`);
+    gal.clusters.forEach(cl => {
+      print(`  <span class="yellow">${cl.name}</span>`);
+      cl.systems.forEach(sys => {
+        const d = dist3(ship.pos, sys.pos);
+        const current = findCurrentSystem();
+        const marker = current && current.name === sys.name ? ' <span class="green">◄ YOU</span>' : '';
+        print(`    <span class="cyan">${sys.name.padEnd(22)}</span> ${fmtDist(d).padStart(12)}${marker}`);
+      });
+    });
+  });
+  printSep();
+}, 'View galaxy map');
+
+// --- help ---
+registerCmd(['help', '?'], () => {
+  printSep();
+  print('<span class="cyan bold">[ StarMOO Command Reference ]</span>');
+  printBlank();
+  print('<span class="yellow">Navigation (Manual):</span>');
+  print('  <span class="white">heading &lt;deg&gt;</span>     Set yaw (0-360)');
+  print('  <span class="white">bearing &lt;deg&gt;</span>     Set pitch (-90 to 90)');
+  print('  <span class="white">thrust &lt;0-100&gt;</span>    Set engine power');
+  print('  <span class="white">face &lt;object&gt;</span>     Turn toward an object');
+  print('  <span class="white">warp &lt;1-10&gt;</span>       Set warp factor (speed multiplier)');
+  print('  <span class="white">stop</span>              All stop, zero velocity');
+  printBlank();
+  print('<span class="yellow">Autopilot:</span>');
+  print('  <span class="white">auto</span>              Engage autopilot');
+  print('  <span class="white">man</span>               Switch to manual');
+  print('  <span class="white">nav</span>               List destinations (autopilot)');
+  print('  <span class="white">cancel</span>            Cancel autopilot course');
+  printBlank();
+  print('<span class="yellow">Information:</span>');
+  print('  <span class="white">look</span>              Look around');
+  print('  <span class="white">status</span>            Ship status');
+  print('  <span class="white">scan [object]</span>     Sensor scan');
+  print('  <span class="white">radar</span>             Radar info');
+  print('  <span class="white">systems</span>           List star systems');
+  print('  <span class="white">map</span>               Galaxy map');
+  printBlank();
+  print('<span class="yellow">Docking:</span>');
+  print('  <span class="white">dock</span>              Dock at nearby station');
+  print('  <span class="white">launch</span>            Undock');
+  print('  <span class="white">refuel</span>            Refuel at station');
+  printBlank();
+  print('<span class="white">Shortcuts:</span> l=look, st=status, sc=scan, h=heading, b=bearing, th=thrust, d=dock, w=warp');
+  printSep();
+}, 'Show help');
+
+// ============================================================
+//  HELPERS
+// ============================================================
+
+function findCurrentSystem() {
+  let closest = null;
+  let closestDist = Infinity;
+  allSystems.forEach(sys => {
+    const d = dist3(ship.pos, sys.pos);
+    // Consider "in system" if within the outermost object distance * 1.5
+    let maxDist = 0;
+    sys.objects.forEach(o => {
+      const od = dist3(sys.pos, o.pos);
+      if (od > maxDist) maxDist = od;
+    });
+    if (d < Math.max(maxDist * 1.5, 50) && d < closestDist) {
+      closest = sys;
+      closestDist = d;
+    }
+  });
+  ship.currentSystem = closest;
+  return closest;
+}
+
+function getNearbyObjects(range) {
+  const nearby = [];
+  allObjects.forEach(obj => {
+    const d = dist3(ship.pos, obj.pos);
+    if (d <= range) nearby.push(obj);
+  });
+  nearby.sort((a, b) => dist3(ship.pos, a.pos) - dist3(ship.pos, b.pos));
+  return nearby;
+}
+
+function findObjectByName(name) {
+  const lower = name.toLowerCase();
+  return allObjects.find(o => o.name.toLowerCase() === lower) ||
+         allObjects.find(o => o.name.toLowerCase().includes(lower));
+}
+
+function calcHeadingTo(target) {
+  const dx = target.x - ship.pos.x;
+  const dy = target.y - ship.pos.y;
+  return ((radToDeg(Math.atan2(dy, dx)) % 360) + 360) % 360;
+}
+
+function calcBearingTo(target) {
+  const dx = target.x - ship.pos.x;
+  const dy = target.y - ship.pos.y;
+  const dz = target.z - ship.pos.z;
+  const horizDist = Math.sqrt(dx*dx + dy*dy);
+  return radToDeg(Math.atan2(dz, horizDist));
+}
+
+// ============================================================
+//  AUTOPILOT LOGIC
+// ============================================================
+
+function updateAutopilot() {
+  if (!ship.autopilot || !ship.autopilotTarget) return;
+
+  const target = ship.autopilotTarget;
+  const d = dist3(ship.pos, target.pos);
+
+  // Update heading/bearing toward target
+  const dx = target.pos.x - ship.pos.x;
+  const dy = target.pos.y - ship.pos.y;
+  const dz = target.pos.z - ship.pos.z;
+  ship.heading = ((radToDeg(Math.atan2(dy, dx)) % 360) + 360) % 360;
+  const horizDist = Math.sqrt(dx*dx + dy*dy);
+  ship.bearing = radToDeg(Math.atan2(dz, horizDist));
+
+  const arrivalDist = target.objType === OBJECT_TYPES.STATION ? 0.05 : 0.2;
+  const decelDist = Math.max(1.0, d * 0.3);
+
+  switch (ship.autopilotPhase) {
+    case 'accelerating':
+      ship.thrust = Math.min(100, ship.thrust + 5);
+      if (d < decelDist) ship.autopilotPhase = 'decelerating';
+      break;
+    case 'decelerating':
+      if (d < arrivalDist) {
+        ship.autopilotPhase = 'arrived';
+        ship.thrust = 0;
+        ship.vel = { x: 0, y: 0, z: 0 };
+        print(`<span class="green bold">Arrived at ${target.name}.</span>`);
+        if (target.objType === OBJECT_TYPES.STATION) {
+          print('Type <span class="white">dock</span> to dock.');
+        }
+        ship.autopilotTarget = null;
+        ship.autopilotPhase = 'idle';
+        return;
+      }
+      // Decelerate proportionally
+      ship.thrust = Math.max(5, Math.floor((d / decelDist) * 80));
+      break;
+  }
+}
+
+// ============================================================
+//  PHYSICS UPDATE
+// ============================================================
+
+function updatePhysics() {
+  if (ship.docked) {
+    // Follow the docked station
+    ship.pos.x = ship.docked.pos.x;
+    ship.pos.y = ship.docked.pos.y;
+    ship.pos.z = ship.docked.pos.z;
+    return;
+  }
+
+  if (ship.thrust > 0 && ship.fuel > 0) {
+    const dir = shipDir();
+    const accel = (ship.thrust / 100) * 0.005 * ship.warpFactor;
+    ship.vel.x += dir.x * accel;
+    ship.vel.y += dir.y * accel;
+    ship.vel.z += dir.z * accel;
+    ship.fuel -= ship.thrust * 0.002 * ship.warpFactor;
+    if (ship.fuel < 0) ship.fuel = 0;
+  }
+
+  // Speed cap
+  const spd = shipSpeedMag();
+  const maxSpd = ship.maxSpeed * ship.warpFactor;
+  if (spd > maxSpd) {
+    const ratio = maxSpd / spd;
+    ship.vel.x *= ratio;
+    ship.vel.y *= ratio;
+    ship.vel.z *= ratio;
+  }
+
+  // Slight drag for game feel
+  if (ship.thrust === 0) {
+    ship.vel.x *= 0.999;
+    ship.vel.y *= 0.999;
+    ship.vel.z *= 0.999;
+    if (shipSpeedMag() < 0.00001) {
+      ship.vel.x = 0; ship.vel.y = 0; ship.vel.z = 0;
+    }
+  }
+
+  ship.pos.x += ship.vel.x;
+  ship.pos.y += ship.vel.y;
+  ship.pos.z += ship.vel.z;
+  ship.speed = shipSpeedMag();
+}
+
+// ============================================================
+//  RADAR RENDERING
+// ============================================================
+
+function drawRadar() {
+  const W = radarCanvas.width;
+  const H = radarCanvas.height;
+  const cx = W / 2;
+  const cy = H / 2;
+  const radarRadius = Math.min(cx, cy) - 10;
+
+  radarCtx.fillStyle = '#000';
+  radarCtx.fillRect(0, 0, W, H);
+
+  // Grid circles
+  radarCtx.strokeStyle = '#031';
+  radarCtx.lineWidth = 1;
+  for (let i = 1; i <= 4; i++) {
+    radarCtx.beginPath();
+    radarCtx.arc(cx, cy, radarRadius * (i / 4), 0, Math.PI * 2);
+    radarCtx.stroke();
+  }
+
+  // Crosshairs
+  radarCtx.strokeStyle = '#031';
+  radarCtx.beginPath();
+  radarCtx.moveTo(cx - radarRadius, cy);
+  radarCtx.lineTo(cx + radarRadius, cy);
+  radarCtx.moveTo(cx, cy - radarRadius);
+  radarCtx.lineTo(cx, cy + radarRadius);
+  radarCtx.stroke();
+
+  // Range
+  const range = ship.sensorRange;
+
+  // Heading indicator
+  const hRad = degToRad(ship.heading);
+  radarCtx.strokeStyle = '#060';
+  radarCtx.lineWidth = 1;
+  radarCtx.beginPath();
+  radarCtx.moveTo(cx, cy);
+  radarCtx.lineTo(cx + Math.cos(hRad) * radarRadius, cy - Math.sin(hRad) * radarRadius);
+  radarCtx.stroke();
+
+  // Objects
+  const nearby = getNearbyObjects(range);
+  nearby.forEach(obj => {
+    const dx = obj.pos.x - ship.pos.x;
+    const dy = obj.pos.y - ship.pos.y;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    const screenDist = (d / range) * radarRadius;
+    if (screenDist > radarRadius) return;
+
+    const angle = Math.atan2(dy, dx);
+    const sx = cx + screenDist * Math.cos(angle);
+    const sy = cy - screenDist * Math.sin(angle);
+
+    let color = obj.color || '#0f0';
+    let size = 2;
+
+    switch (obj.objType) {
+      case OBJECT_TYPES.STAR: size = 5; break;
+      case OBJECT_TYPES.PLANET: size = 3; break;
+      case OBJECT_TYPES.STATION: size = 3; color = '#fff'; break;
+      case OBJECT_TYPES.GATE: size = 3; color = '#f0f'; break;
+      case OBJECT_TYPES.MOON: size = 2; break;
+      case OBJECT_TYPES.ASTEROID: size = 2; color = '#864'; break;
+    }
+
+    radarCtx.fillStyle = color;
+    if (obj.objType === OBJECT_TYPES.GATE) {
+      // Diamond for gates
+      radarCtx.beginPath();
+      radarCtx.moveTo(sx, sy - size);
+      radarCtx.lineTo(sx + size, sy);
+      radarCtx.lineTo(sx, sy + size);
+      radarCtx.lineTo(sx - size, sy);
+      radarCtx.closePath();
+      radarCtx.fill();
+    } else if (obj.objType === OBJECT_TYPES.STATION) {
+      // Square for stations
+      radarCtx.fillRect(sx - size/2, sy - size/2, size, size);
+    } else {
+      // Circle for others
+      radarCtx.beginPath();
+      radarCtx.arc(sx, sy, size, 0, Math.PI * 2);
+      radarCtx.fill();
+    }
+
+    // Label for non-moons
+    if (obj.objType !== OBJECT_TYPES.MOON || d < range * 0.15) {
+      radarCtx.fillStyle = '#060';
+      radarCtx.font = '9px monospace';
+      radarCtx.fillText(obj.name, sx + size + 2, sy + 3);
+    }
+  });
+
+  // Ship at center
+  radarCtx.fillStyle = '#0f0';
+  radarCtx.beginPath();
+  const triSize = 5;
+  const th = degToRad(ship.heading);
+  radarCtx.moveTo(cx + Math.cos(th) * triSize * 1.5, cy - Math.sin(th) * triSize * 1.5);
+  radarCtx.lineTo(cx + Math.cos(th + 2.5) * triSize, cy - Math.sin(th + 2.5) * triSize);
+  radarCtx.lineTo(cx + Math.cos(th - 2.5) * triSize, cy - Math.sin(th - 2.5) * triSize);
+  radarCtx.closePath();
+  radarCtx.fill();
+
+  // Autopilot target indicator
+  if (ship.autopilot && ship.autopilotTarget) {
+    const tgt = ship.autopilotTarget;
+    const tdx = tgt.pos.x - ship.pos.x;
+    const tdy = tgt.pos.y - ship.pos.y;
+    const td = Math.sqrt(tdx*tdx + tdy*tdy);
+    const tAngle = Math.atan2(tdy, tdx);
+    const tScreenDist = Math.min((td / range) * radarRadius, radarRadius - 5);
+    const tsx = cx + tScreenDist * Math.cos(tAngle);
+    const tsy = cy - tScreenDist * Math.sin(tAngle);
+    radarCtx.strokeStyle = '#ff0';
+    radarCtx.lineWidth = 1;
+    radarCtx.beginPath();
+    radarCtx.arc(tsx, tsy, 8, 0, Math.PI * 2);
+    radarCtx.stroke();
+    // Line from center to target
+    radarCtx.strokeStyle = '#440';
+    radarCtx.setLineDash([3, 3]);
+    radarCtx.beginPath();
+    radarCtx.moveTo(cx, cy);
+    radarCtx.lineTo(tsx, tsy);
+    radarCtx.stroke();
+    radarCtx.setLineDash([]);
+  }
+
+  // Range label
+  radarCtx.fillStyle = '#040';
+  radarCtx.font = '10px monospace';
+  radarCtx.fillText(`Range: ${fmtDist(range)}`, 5, H - 5);
+}
+
+// ============================================================
+//  INFO PANEL
+// ============================================================
+
+function updateInfoPanel() {
+  const sys = findCurrentSystem();
+  const spd = shipSpeedMag();
+  let html = '<h3>[ Ship Info ]</h3>';
+  html += `<div class="info-row"><span class="info-label">Ship</span><span class="info-val">${ship.name}</span></div>`;
+  html += `<div class="info-row"><span class="info-label">System</span><span class="info-val">${sys ? sys.name : 'Deep Space'}</span></div>`;
+  html += `<div class="info-row"><span class="info-label">Position</span><span class="info-val">${fmtCoord(ship.pos)}</span></div>`;
+  html += `<div class="info-row"><span class="info-label">Heading</span><span class="info-val">${ship.heading.toFixed(1)}&deg;</span></div>`;
+  html += `<div class="info-row"><span class="info-label">Bearing</span><span class="info-val">${ship.bearing.toFixed(1)}&deg;</span></div>`;
+  html += `<div class="info-row"><span class="info-label">Speed</span><span class="info-val">${spd.toFixed(4)} AU/s</span></div>`;
+  html += `<div class="info-row"><span class="info-label">Thrust</span><span class="info-val">${ship.thrust}%</span></div>`;
+  html += `<div class="info-row"><span class="info-label">Warp</span><span class="info-val">${ship.warpFactor}x</span></div>`;
+  html += `<div class="info-row"><span class="info-label">Mode</span><span class="info-val" style="color:${ship.autopilot ? '#ff0' : '#0f0'}">${ship.autopilot ? 'AUTO' : 'MANUAL'}</span></div>`;
+  if (ship.autopilot && ship.autopilotTarget) {
+    html += `<div class="info-row"><span class="info-label">Target</span><span class="info-val" style="color:#0ff">${ship.autopilotTarget.name}</span></div>`;
+    html += `<div class="info-row"><span class="info-label">Phase</span><span class="info-val">${ship.autopilotPhase}</span></div>`;
+    const d = dist3(ship.pos, ship.autopilotTarget.pos);
+    html += `<div class="info-row"><span class="info-label">Distance</span><span class="info-val">${fmtDist(d)}</span></div>`;
+  }
+  html += `<div class="info-row"><span class="info-label">Hull</span><span class="info-val" style="color:${ship.hull > 50 ? '#0f0' : '#f44'}">${ship.hull}%</span></div>`;
+  html += `<div class="info-row"><span class="info-label">Fuel</span><span class="info-val" style="color:${ship.fuel > 200 ? '#0f0' : '#f44'}">${ship.fuel.toFixed(0)}/${ship.maxFuel}</span></div>`;
+  if (ship.docked) {
+    html += `<div class="info-row"><span class="info-label">Docked</span><span class="info-val" style="color:#fff">${ship.docked.name}</span></div>`;
+  }
+  infoPanel.innerHTML = html;
+}
+
+// ============================================================
+//  COMMAND INPUT
+// ============================================================
+
+function processCommand(input) {
+  const trimmed = input.trim();
+  if (!trimmed) return;
+
+  print(`<span class="dim">&gt; ${trimmed}</span>`);
+
+  // Check if it's a number (nav selection)
+  const num = parseInt(trimmed);
+  if (!isNaN(num) && navList && ship.autopilot) {
+    if (handleNavSelection(num)) return;
+  }
+
+  const parts = trimmed.split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+  const args = parts.slice(1);
+
+  if (commands[cmd]) {
+    commands[cmd].fn(args);
+  } else {
+    print(`<span class="red">Unknown command: ${cmd}. Type <span class="white">help</span> for commands.</span>`);
+  }
+}
+
+cmdInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const val = cmdInput.value;
+    if (val.trim()) {
+      commandHistory.unshift(val);
+      if (commandHistory.length > 50) commandHistory.pop();
+    }
+    historyIndex = -1;
+    processCommand(val);
+    cmdInput.value = '';
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (historyIndex < commandHistory.length - 1) {
+      historyIndex++;
+      cmdInput.value = commandHistory[historyIndex];
+    }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (historyIndex > 0) {
+      historyIndex--;
+      cmdInput.value = commandHistory[historyIndex];
+    } else {
+      historyIndex = -1;
+      cmdInput.value = '';
+    }
+  }
+});
+
+// Keep focus on input
+document.addEventListener('click', () => cmdInput.focus());
+
+// ============================================================
+//  GAME LOOP
+// ============================================================
+
+function gameLoop() {
+  gameTime++;
+  updateOrbits();
+  updateAutopilot();
+  updatePhysics();
+  drawRadar();
+  updateInfoPanel();
+  requestAnimationFrame(gameLoop);
+}
+
+// ============================================================
+//  INITIALIZATION
+// ============================================================
+
+function initGame() {
+  createUniverse();
+
+  // Position player at Earth
+  const earth = allObjects.find(o => o.name === 'Earth');
+  if (earth) {
+    ship.pos.x = earth.pos.x + 0.02;
+    ship.pos.y = earth.pos.y;
+    ship.pos.z = earth.pos.z;
+  }
+
+  // Find Sol Station Alpha and dock
+  const station = allObjects.find(o => o.name === 'Sol Station Alpha');
+
+  printLines([
+    '<span class="green bold">═══════════════════════════════════════════════════════════</span>',
+    '<span class="cyan bold">                    S T A R M O O</span>',
+    '<span class="dim">             A Space MOO Adventure</span>',
+    '<span class="green bold">═══════════════════════════════════════════════════════════</span>',
+    '',
+    '<span class="white">You awaken aboard the <span class="cyan">ISS Wanderer</span>, a light cruiser</span>',
+    '<span class="white">docked at <span class="yellow">Sol Station Alpha</span>, in orbit around Earth.</span>',
+    '<span class="white">The stars beckon from beyond the viewport.</span>',
+    '',
+    '<span class="dim">Type <span class="white">help</span> for a list of commands.</span>',
+    '<span class="dim">Type <span class="white">look</span> to look around.</span>',
+    '<span class="dim">Type <span class="white">launch</span> to begin your journey.</span>',
+    '',
+  ]);
+
+  if (station) {
+    ship.docked = station;
+    ship.pos.x = station.pos.x;
+    ship.pos.y = station.pos.y;
+    ship.pos.z = station.pos.z;
+  }
+
+  gameLoop();
+}
+
+initGame();
+</script>
+</body>
+</html>
