@@ -119,29 +119,29 @@ function createUniverse() {
   const sol = createSystem('Sol', 0, 0, 0, {
     starName: 'Sol', starClass: 'G2V', starColor: '#ff0',
     planets: [
-      { name: 'Mercury', dist: 0.4, radius: 0.38, color: '#aaa', moons: [] },
-      { name: 'Venus', dist: 0.7, radius: 0.95, color: '#fa0', moons: [] },
+      { name: 'Mercury', dist: 0.4, radius: 0.38, color: '#aaa', moons: [], atmosphere: null },
+      { name: 'Venus', dist: 0.7, radius: 0.95, color: '#fa0', moons: [], atmosphere: { type: 'Thick', composition: 'CO2/Sulfuric acid', pressure: 92, hazard: 'Crushing pressure, extreme heat' } },
       { name: 'Earth', dist: 1.0, radius: 1.0, color: '#4af', moons: [
         { name: 'Luna', dist: 0.03, color: '#ccc' }
-      ], station: { name: 'Sol Station Alpha', dist: 0.02 } },
+      ], station: { name: 'Sol Station Alpha', dist: 0.02 }, atmosphere: { type: 'Standard', composition: 'N2/O2', pressure: 1, hazard: null } },
       { name: 'Mars', dist: 1.5, radius: 0.53, color: '#f64', moons: [
         { name: 'Phobos', dist: 0.015, color: '#999' },
         { name: 'Deimos', dist: 0.025, color: '#888' }
-      ] },
+      ], atmosphere: { type: 'Thin', composition: 'CO2', pressure: 0.006, hazard: 'Unbreathable, low pressure' } },
       { name: 'Jupiter', dist: 5.2, radius: 11.2, color: '#fa8', moons: [
         { name: 'Io', dist: 0.06, color: '#fa0' },
         { name: 'Europa', dist: 0.09, color: '#adf' },
         { name: 'Ganymede', dist: 0.14, color: '#aaa' },
         { name: 'Callisto', dist: 0.25, color: '#888' }
-      ] },
+      ], atmosphere: { type: 'Gas Giant', composition: 'H2/He', pressure: null, hazard: 'No solid surface, extreme radiation' } },
       { name: 'Saturn', dist: 9.5, radius: 9.4, color: '#fda', moons: [
         { name: 'Titan', dist: 0.16, color: '#fa0' },
         { name: 'Enceladus', dist: 0.06, color: '#def' }
-      ] },
-      { name: 'Uranus', dist: 19.2, radius: 4.0, color: '#aef', moons: [] },
+      ], atmosphere: { type: 'Gas Giant', composition: 'H2/He', pressure: null, hazard: 'No solid surface' } },
+      { name: 'Uranus', dist: 19.2, radius: 4.0, color: '#aef', moons: [], atmosphere: { type: 'Ice Giant', composition: 'H2/He/CH4', pressure: null, hazard: 'No solid surface, extreme cold' } },
       { name: 'Neptune', dist: 30.1, radius: 3.9, color: '#44f', moons: [
         { name: 'Triton', dist: 0.05, color: '#aaa' }
-      ] }
+      ], atmosphere: { type: 'Ice Giant', composition: 'H2/He/CH4', pressure: null, hazard: 'No solid surface, extreme winds' } }
     ],
     asteroidBelt: { name: 'Asteroid Belt', innerDist: 2.2, outerDist: 3.3 },
     gates: [
@@ -156,9 +156,9 @@ function createUniverse() {
     planets: [
       { name: 'New Terra', dist: 1.1, radius: 1.1, color: '#4c8', moons: [
         { name: 'Artemis', dist: 0.03, color: '#bbb' }
-      ], station: { name: 'Centauri Station', dist: 0.02 } },
-      { name: 'Hades', dist: 0.5, radius: 0.6, color: '#f80', moons: [] },
-      { name: 'Frostheim', dist: 4.8, radius: 2.1, color: '#89f', moons: [] }
+      ], station: { name: 'Centauri Station', dist: 0.02 }, atmosphere: { type: 'Standard', composition: 'N2/O2/Ar', pressure: 0.9, hazard: null } },
+      { name: 'Hades', dist: 0.5, radius: 0.6, color: '#f80', moons: [], atmosphere: { type: 'Toxic', composition: 'SO2/CO2', pressure: 4.5, hazard: 'Corrosive atmosphere, extreme heat' } },
+      { name: 'Frostheim', dist: 4.8, radius: 2.1, color: '#89f', moons: [], atmosphere: { type: 'Thin', composition: 'N2/CH4', pressure: 0.2, hazard: 'Extreme cold, unbreathable' } }
     ],
     gates: [
       { name: 'Alpha-Sol Gate', dist: 20, angle: 225 },
@@ -172,11 +172,11 @@ function createUniverse() {
     planets: [
       { name: 'Helios Prime', dist: 2.0, radius: 1.5, color: '#ffa', moons: [
         { name: 'Shade', dist: 0.04, color: '#666' }
-      ], station: { name: 'Sirius Starport', dist: 0.03 } },
-      { name: 'Cinder', dist: 0.8, radius: 0.7, color: '#f44', moons: [] },
+      ], station: { name: 'Sirius Starport', dist: 0.03 }, atmosphere: { type: 'Standard', composition: 'N2/O2', pressure: 1.1, hazard: 'High UV radiation' } },
+      { name: 'Cinder', dist: 0.8, radius: 0.7, color: '#f44', moons: [], atmosphere: { type: 'Thin', composition: 'Na/O2', pressure: 0.001, hazard: 'Near-vacuum, extreme heat' } },
       { name: 'Glacius', dist: 8.0, radius: 3.0, color: '#8df', moons: [
         { name: 'Frost', dist: 0.1, color: '#cef' }
-      ] }
+      ], atmosphere: { type: 'Thick', composition: 'N2/CH4', pressure: 3.2, hazard: 'Extreme cold, high pressure' } }
     ],
     gates: [
       { name: 'Sirius-Alpha Gate', dist: 25, angle: 270 }
@@ -187,10 +187,10 @@ function createUniverse() {
   const proxima = createSystem('Proxima Centauri', 420, 135, -40, {
     starName: 'Proxima Centauri', starClass: 'M5.5Ve', starColor: '#f44',
     planets: [
-      { name: 'Proxima b', dist: 0.05, radius: 1.1, color: '#a64', moons: [], station: { name: 'Proxima Outpost', dist: 0.01 } },
+      { name: 'Proxima b', dist: 0.05, radius: 1.1, color: '#a64', moons: [], station: { name: 'Proxima Outpost', dist: 0.01 }, atmosphere: { type: 'Thin', composition: 'CO2/N2', pressure: 0.3, hazard: 'Tidally locked, extreme temperature variance' } },
       { name: 'Proxima c', dist: 1.5, radius: 7.0, color: '#88a', moons: [
         { name: 'Haven', dist: 0.08, color: '#6a8' }
-      ] }
+      ], atmosphere: { type: 'Gas Giant', composition: 'H2/He', pressure: null, hazard: 'No solid surface' } }
     ],
     gates: [
       { name: 'Proxima-Sol Gate', dist: 12, angle: 20 }
@@ -201,11 +201,11 @@ function createUniverse() {
   const tauCeti = createSystem('Tau Ceti', -300, 400, 80, {
     starName: 'Tau Ceti', starClass: 'G8.5V', starColor: '#fd0',
     planets: [
-      { name: 'Tau Ceti e', dist: 0.55, radius: 1.8, color: '#a86', moons: [] },
+      { name: 'Tau Ceti e', dist: 0.55, radius: 1.8, color: '#a86', moons: [], atmosphere: { type: 'Thick', composition: 'CO2/H2O', pressure: 8.0, hazard: 'Greenhouse effect, extreme heat' } },
       { name: 'Tau Ceti f', dist: 1.35, radius: 1.9, color: '#6a4', moons: [
         { name: 'Verdant', dist: 0.04, color: '#4a4' }
-      ], station: { name: 'Tau Station', dist: 0.02 } },
-      { name: 'Tau Ceti g', dist: 3.0, radius: 0.8, color: '#aaa', moons: [] }
+      ], station: { name: 'Tau Station', dist: 0.02 }, atmosphere: { type: 'Standard', composition: 'N2/O2/H2O', pressure: 1.2, hazard: null } },
+      { name: 'Tau Ceti g', dist: 3.0, radius: 0.8, color: '#aaa', moons: [], atmosphere: null }
     ],
     gates: [
       { name: 'Tau-Sol Gate', dist: 18, angle: 150 }
@@ -218,8 +218,8 @@ function createUniverse() {
     planets: [
       { name: 'Aegir', dist: 3.4, radius: 1.5, color: '#48a', moons: [
         { name: 'Ran', dist: 0.06, color: '#aaa' }
-      ] },
-      { name: 'Dustball', dist: 0.8, radius: 0.4, color: '#a86', moons: [], station: { name: 'Eridani Depot', dist: 0.015 } }
+      ], atmosphere: { type: 'Standard', composition: 'N2/O2/Ar', pressure: 0.8, hazard: 'Strong tidal forces' } },
+      { name: 'Dustball', dist: 0.8, radius: 0.4, color: '#a86', moons: [], station: { name: 'Eridani Depot', dist: 0.015 }, atmosphere: { type: 'Thin', composition: 'CO2/Dust', pressure: 0.01, hazard: 'Perpetual dust storms' } }
     ],
     asteroidBelt: { name: 'Eridani Belt', innerDist: 1.5, outerDist: 2.5 },
     gates: [
@@ -242,8 +242,8 @@ function createUniverse() {
     planets: [
       { name: 'Vega Prime', dist: 3.0, radius: 2.5, color: '#8af', moons: [
         { name: 'Lux', dist: 0.05, color: '#fff' }
-      ], station: { name: 'Vega Citadel', dist: 0.04 } },
-      { name: 'Scorchworld', dist: 0.6, radius: 0.8, color: '#f60', moons: [] }
+      ], station: { name: 'Vega Citadel', dist: 0.04 }, atmosphere: { type: 'Standard', composition: 'N2/O2/Ne', pressure: 1.0, hazard: 'High UV from Vega' } },
+      { name: 'Scorchworld', dist: 0.6, radius: 0.8, color: '#f60', moons: [], atmosphere: { type: 'Thin', composition: 'Na/Si vapor', pressure: 0.0001, hazard: 'Surface temp exceeds 2000K' } }
     ],
     gates: [
       { name: 'Vega-Sol Gate', dist: 20, angle: 180 }
@@ -253,11 +253,11 @@ function createUniverse() {
   const betelgeuse = createSystem('Betelgeuse', 6400, -800, 400, {
     starName: 'Betelgeuse', starClass: 'M1Ia', starColor: '#f40',
     planets: [
-      { name: 'Ember', dist: 50, radius: 4.0, color: '#f84', moons: [] },
+      { name: 'Ember', dist: 50, radius: 4.0, color: '#f84', moons: [], atmosphere: { type: 'Thick', composition: 'CO2/SO2', pressure: 15, hazard: 'Intense radiation from Betelgeuse' } },
       { name: 'Titan\'s Rest', dist: 120, radius: 8.0, color: '#a64', moons: [
         { name: 'Ash', dist: 0.5, color: '#888' },
         { name: 'Soot', dist: 1.0, color: '#666' }
-      ], station: { name: 'Betelgeuse Outpost', dist: 0.8 } }
+      ], station: { name: 'Betelgeuse Outpost', dist: 0.8 }, atmosphere: { type: 'Gas Giant', composition: 'H2/He/NH3', pressure: null, hazard: 'No solid surface, intense radiation' } }
     ],
     gates: [
       { name: 'Betelgeuse-Vega Gate', dist: 150, angle: 90 }
@@ -283,6 +283,7 @@ function createSystem(name, sx, sy, sz, cfg) {
   const star = {
     id: makeId(), name: cfg.starName, objType: OBJECT_TYPES.STAR,
     starClass: cfg.starClass, color: cfg.starColor,
+    gravityWellRadius: 1.0,
     system: sys, orbitParent: null, orbitDist: 0, orbitAngle: 0, orbitSpeed: 0,
     pos: { x: sx, y: sy, z: sz }
   };
@@ -296,9 +297,12 @@ function createSystem(name, sx, sy, sz, cfg) {
       const speed = 360 / (pcfg.dist * 60); // degrees per tick
       const px = sx + pcfg.dist * Math.cos(degToRad(angle));
       const py = sy + pcfg.dist * Math.sin(degToRad(angle));
+      const gravityWellRadius = pcfg.radius ? Math.max(0.1, pcfg.radius * 0.05) : 0.1;
       const planet = {
         id: makeId(), name: pcfg.name, objType: OBJECT_TYPES.PLANET,
         color: pcfg.color, radius: pcfg.radius,
+        atmosphere: pcfg.atmosphere || null,
+        gravityWellRadius: gravityWellRadius,
         system: sys, orbitParent: star, orbitDist: pcfg.dist,
         orbitAngle: angle, orbitSpeed: speed,
         pos: { x: px, y: py, z: sz }
@@ -404,13 +408,18 @@ const ship = {
   autopilot: false,
   autopilotTarget: null,
   autopilotPhase: 'idle', // idle, accelerating, cruising, decelerating, arrived
+  autopilotStartDist: 0,
+  autopilotLastAnnounceDist: 0,
   warpFactor: 1,
   currentSystem: null,
   docked: null,
+  orbiting: null,       // planet we're orbiting
+  inGravityWell: null,  // object whose gravity well we're in
   hull: 100,
   fuel: 1000,
   maxFuel: 1000,
   sensorRange: 50,
+  lastProximityAnnounce: {},  // track which objects we've announced passing
 };
 
 // Computed direction vector from heading + bearing
@@ -521,6 +530,7 @@ registerCmd(['bearing', 'bear', 'b'], (args) => {
 registerCmd(['thrust', 'th', 'throttle'], (args) => {
   if (ship.autopilot) { print('<span class="red">Disable autopilot first (type: man)</span>'); return; }
   if (ship.docked) { print('<span class="red">You are docked. Launch first.</span>'); return; }
+  if (ship.orbiting) { print('<span class="red">Leave orbit first (type: deorbit)</span>'); return; }
   const val = parseInt(args[0]);
   if (isNaN(val)) { print(`Current thrust: <span class="white">${ship.thrust}%</span>`); return; }
   ship.thrust = clamp(val, 0, 100);
@@ -531,13 +541,22 @@ registerCmd(['thrust', 'th', 'throttle'], (args) => {
 }, 'Set thrust (0-100%)');
 
 // --- stop ---
-registerCmd(['stop', 'halt', 'all stop'], () => {
+registerCmd(['stop', 'halt', 'all stop', 'fullstop'], () => {
   if (ship.autopilot) { ship.autopilot = false; ship.autopilotTarget = null; ship.autopilotPhase = 'idle'; }
+  if (ship.orbiting) {
+    const name = ship.orbiting.name;
+    ship.orbiting = null;
+    ship.orbitRadius = null;
+    print(`<span class="dim">Left orbit of ${name}.</span>`);
+  }
   ship.thrust = 0;
   ship.vel = { x: 0, y: 0, z: 0 };
   ship.speed = 0;
+  const wasWarping = ship.warpFactor > 1;
+  ship.warpFactor = 1;
   print('<span class="yellow">All stop. Engines disengaged, velocity zeroed.</span>');
-}, 'Full stop');
+  if (wasWarping) print('<span class="dim">Warp drive disengaged. Warp factor reset to 1.</span>');
+}, 'Full stop (zeros velocity, disengages warp & autopilot)');
 
 // --- face ---
 registerCmd(['face', 'aim', 'point'], (args) => {
@@ -570,6 +589,33 @@ registerCmd(['scan', 'sc'], (args) => {
     if (obj.orbitParent) print(`<span class="dim">Orbiting:</span> <span class="cyan">${obj.orbitParent.name}</span> at ${fmtDist(obj.orbitDist)}`);
     if (obj.starClass) print(`<span class="dim">Class:</span>    <span class="yellow">${obj.starClass}</span>`);
     if (obj.system) print(`<span class="dim">System:</span>   <span class="yellow">${obj.system.name}</span>`);
+    if (obj.gravityWellRadius) print(`<span class="dim">Gravity Well:</span> <span class="white">${fmtDist(obj.gravityWellRadius)}</span> radius`);
+    if (obj.atmosphere) {
+      printBlank();
+      print(`<span class="yellow">[ Atmosphere ]</span>`);
+      print(`<span class="dim">Type:</span>        <span class="white">${obj.atmosphere.type}</span>`);
+      print(`<span class="dim">Composition:</span> <span class="white">${obj.atmosphere.composition}</span>`);
+      if (obj.atmosphere.pressure !== null) {
+        print(`<span class="dim">Pressure:</span>    <span class="white">${obj.atmosphere.pressure} atm</span>`);
+      }
+      if (obj.atmosphere.hazard) {
+        print(`<span class="red">Hazard:</span>      <span class="red">${obj.atmosphere.hazard}</span>`);
+      }
+    } else if (obj.objType === OBJECT_TYPES.PLANET) {
+      print(`<span class="dim">Atmosphere:</span>  <span class="white">None</span>`);
+    }
+    // Show moons if it's a planet
+    if (obj.objType === OBJECT_TYPES.PLANET) {
+      const moons = allObjects.filter(m => m.objType === OBJECT_TYPES.MOON && m.orbitParent === obj);
+      if (moons.length > 0) {
+        printBlank();
+        print(`<span class="yellow">Moons (${moons.length}):</span>`);
+        moons.forEach(m => {
+          const md = dist3(ship.pos, m.pos);
+          print(` <span class="cyan">${m.name}</span> - ${fmtDist(md)}, orbit: ${fmtDist(m.orbitDist)}`);
+        });
+      }
+    }
     printSep();
     return;
   }
@@ -604,6 +650,12 @@ registerCmd(['radar', 'rad'], () => {
 // --- autopilot toggle ---
 registerCmd(['auto', 'autopilot'], () => {
   if (ship.docked) { print('<span class="red">Launch first.</span>'); return; }
+  if (ship.orbiting) {
+    const name = ship.orbiting.name;
+    ship.orbiting = null;
+    ship.orbitRadius = null;
+    print(`<span class="dim">Left orbit of ${name}.</span>`);
+  }
   ship.autopilot = true;
   ship.autopilotPhase = 'idle';
   ship.autopilotTarget = null;
@@ -658,9 +710,12 @@ function handleNavSelection(num) {
   const target = navList[idx];
   ship.autopilotTarget = target.obj;
   ship.autopilotPhase = 'accelerating';
+  ship.autopilotStartDist = target.dist;
+  ship.autopilotLastAnnounceDist = target.dist;
   navList = null;
+  const hdg = calcHeadingTo(target.obj.pos);
   print(`<span class="yellow">Course set for <span class="cyan bold">${target.obj.name}</span>. Distance: ${fmtDist(target.dist)}.</span>`);
-  print('<span class="dim">Autopilot engaging thrust...</span>');
+  print(`<span class="dim">Turning to heading ${hdg.toFixed(1)}&deg;... Autopilot engaging thrust.</span>`);
   return true;
 }
 
@@ -677,9 +732,21 @@ registerCmd(['cancel'], () => {
 // --- dock ---
 registerCmd(['dock', 'd'], (args) => {
   if (ship.docked) { print('Already docked.'); return; }
-  const stations = getNearbyObjects(0.1).filter(o => o.objType === OBJECT_TYPES.STATION);
+  if (ship.orbiting) { ship.orbiting = null; } // Leave orbit to dock
+  const dockRange = 0.2;
+  const stations = getNearbyObjects(dockRange).filter(o => o.objType === OBJECT_TYPES.STATION);
   if (stations.length === 0) {
-    print('<span class="red">No stations within docking range (0.1 AU).</span>');
+    // Show nearest station and distance
+    const allStations = allObjects.filter(o => o.objType === OBJECT_TYPES.STATION);
+    allStations.sort((a, b) => dist3(ship.pos, a.pos) - dist3(ship.pos, b.pos));
+    if (allStations.length > 0) {
+      const nearest = allStations[0];
+      const nd = dist3(ship.pos, nearest.pos);
+      print(`<span class="red">No stations within docking range (${fmtDist(dockRange)}).</span>`);
+      print(`<span class="dim">Nearest station: <span class="white">${nearest.name}</span> at ${fmtDist(nd)}</span>`);
+    } else {
+      print('<span class="red">No stations within docking range.</span>');
+    }
     return;
   }
   const target = args.length > 0 ? findObjectByName(args.join(' ')) : stations[0];
@@ -688,8 +755,11 @@ registerCmd(['dock', 'd'], (args) => {
     return;
   }
   const d = dist3(ship.pos, target.pos);
-  if (d > 0.1) { print('<span class="red">Too far to dock. Get closer.</span>'); return; }
+  if (d > dockRange) { print(`<span class="red">Too far to dock (${fmtDist(d)}). Get within ${fmtDist(dockRange)}.</span>`); return; }
   ship.docked = target;
+  ship.pos.x = target.pos.x;
+  ship.pos.y = target.pos.y;
+  ship.pos.z = target.pos.z;
   ship.vel = { x: 0, y: 0, z: 0 };
   ship.thrust = 0;
   ship.speed = 0;
@@ -702,8 +772,13 @@ registerCmd(['dock', 'd'], (args) => {
 registerCmd(['launch', 'undock'], () => {
   if (!ship.docked) { print('You are not docked.'); return; }
   const name = ship.docked.name;
+  const parent = ship.docked.orbitParent;
   ship.docked = null;
-  print(`<span class="green">Undocked from ${name}. You are now in open space.</span>`);
+  print(`<span class="green">Undocked from ${name}.</span>`);
+  // Offer to orbit the parent planet
+  if (parent && parent.objType === OBJECT_TYPES.PLANET) {
+    print(`You are near <span class="cyan">${parent.name}</span>. Type <span class="white">orbit</span> to enter orbit, or fly freely.`);
+  }
 }, 'Undock from station');
 
 // --- refuel ---
@@ -714,6 +789,103 @@ registerCmd(['refuel', 'fuel'], () => {
   ship.fuel = ship.maxFuel;
   print(`<span class="green">Refueled ${needed.toFixed(0)} units. Tanks full: ${ship.fuel}/${ship.maxFuel}.</span>`);
 }, 'Refuel at a station');
+
+// --- orbit ---
+registerCmd(['orbit', 'orb'], (args) => {
+  if (ship.docked) { print('<span class="red">Undock first.</span>'); return; }
+  if (ship.orbiting) {
+    print(`Already orbiting <span class="cyan">${ship.orbiting.name}</span>. Type <span class="white">deorbit</span> to leave orbit.`);
+    return;
+  }
+  const targetName = args.join(' ');
+  if (!targetName) {
+    // Find nearest planet
+    const planets = getNearbyObjects(0.3).filter(o => o.objType === OBJECT_TYPES.PLANET);
+    if (planets.length === 0) {
+      print('<span class="red">No planets within orbital range (0.3 AU). Navigate closer to a planet.</span>');
+      return;
+    }
+    enterOrbit(planets[0]);
+    return;
+  }
+  const obj = findObjectByName(targetName);
+  if (!obj || obj.objType !== OBJECT_TYPES.PLANET) {
+    print('<span class="red">Can only orbit planets.</span>');
+    return;
+  }
+  const d = dist3(ship.pos, obj.pos);
+  if (d > 0.3) {
+    print(`<span class="red">Too far from ${obj.name} (${fmtDist(d)}). Must be within 0.3 AU.</span>`);
+    return;
+  }
+  enterOrbit(obj);
+}, 'Enter orbit around a planet');
+
+function enterOrbit(planet) {
+  ship.orbiting = planet;
+  ship.orbitRadius = 0.05;
+  ship.orbitAngle = radToDeg(Math.atan2(ship.pos.y - planet.pos.y, ship.pos.x - planet.pos.x));
+  ship.vel = { x: 0, y: 0, z: 0 };
+  ship.thrust = 0;
+  ship.speed = 0;
+  if (ship.autopilot) { ship.autopilot = false; ship.autopilotTarget = null; ship.autopilotPhase = 'idle'; }
+
+  printSep();
+  print(`<span class="green bold">Entered orbit around ${planet.name}.</span>`);
+
+  // Show atmosphere info
+  if (planet.atmosphere) {
+    print(`<span class="yellow">Atmosphere:</span> <span class="white">${planet.atmosphere.type}</span>`);
+    print(`<span class="dim">Composition:</span> ${planet.atmosphere.composition}`);
+    if (planet.atmosphere.pressure !== null) {
+      print(`<span class="dim">Pressure:</span> ${planet.atmosphere.pressure} atm`);
+    }
+    if (planet.atmosphere.hazard) {
+      print(`<span class="red">HAZARD: ${planet.atmosphere.hazard}</span>`);
+    }
+  } else {
+    print('<span class="dim">No atmosphere detected.</span>');
+  }
+
+  print(`<span class="dim">Gravity well radius:</span> ${fmtDist(planet.gravityWellRadius)}`);
+
+  // Show moons and stations in orbit
+  const moons = allObjects.filter(o => o.objType === OBJECT_TYPES.MOON && o.orbitParent === planet);
+  const stations = allObjects.filter(o => o.objType === OBJECT_TYPES.STATION && o.orbitParent === planet);
+
+  if (moons.length > 0) {
+    printBlank();
+    print('<span class="yellow">Moons detected in planetary orbit:</span>');
+    moons.forEach(m => {
+      const md = dist3(ship.pos, m.pos);
+      const mhdg = calcHeadingTo(m.pos);
+      print(` <span class="cyan">${m.name}</span> - ${fmtDist(md)} at heading ${mhdg.toFixed(0)}&deg;, orbital dist ${fmtDist(m.orbitDist)}`);
+    });
+  }
+
+  if (stations.length > 0) {
+    printBlank();
+    print('<span class="yellow">Stations in orbit:</span>');
+    stations.forEach(s => {
+      const sd = dist3(ship.pos, s.pos);
+      print(` <span class="white">${s.name}</span> - ${fmtDist(sd)}`);
+    });
+  }
+
+  printBlank();
+  print('Type <span class="white">deorbit</span> to leave orbit, or <span class="white">nav</span> a moon to navigate there.');
+  printSep();
+}
+
+// --- deorbit ---
+registerCmd(['deorbit', 'deorb', 'leaveorbit'], () => {
+  if (!ship.orbiting) { print('You are not in orbit.'); return; }
+  const name = ship.orbiting.name;
+  ship.orbiting = null;
+  ship.orbitRadius = null;
+  ship.orbitAngle = 0;
+  print(`<span class="green">Left orbit of ${name}. You are now in open space.</span>`);
+}, 'Leave planetary orbit');
 
 // --- warp ---
 registerCmd(['warp', 'w'], (args) => {
@@ -768,7 +940,7 @@ registerCmd(['help', '?'], () => {
   print('  <span class="white">thrust &lt;0-100&gt;</span>    Set engine power');
   print('  <span class="white">face &lt;object&gt;</span>     Turn toward an object');
   print('  <span class="white">warp &lt;1-10&gt;</span>       Set warp factor (speed multiplier)');
-  print('  <span class="white">stop</span>              All stop, zero velocity');
+  print('  <span class="white">stop</span>              All stop (zeros velocity, warp, autopilot)');
   printBlank();
   print('<span class="yellow">Autopilot:</span>');
   print('  <span class="white">auto</span>              Engage autopilot');
@@ -776,20 +948,24 @@ registerCmd(['help', '?'], () => {
   print('  <span class="white">nav</span>               List destinations (autopilot)');
   print('  <span class="white">cancel</span>            Cancel autopilot course');
   printBlank();
+  print('<span class="yellow">Orbital &amp; Planetary:</span>');
+  print('  <span class="white">orbit [planet]</span>    Enter orbit around nearby planet');
+  print('  <span class="white">deorbit</span>           Leave planetary orbit');
+  printBlank();
   print('<span class="yellow">Information:</span>');
   print('  <span class="white">look</span>              Look around');
   print('  <span class="white">status</span>            Ship status');
-  print('  <span class="white">scan [object]</span>     Sensor scan');
+  print('  <span class="white">scan [object]</span>     Sensor scan (shows atmosphere, moons, gravity)');
   print('  <span class="white">radar</span>             Radar info');
   print('  <span class="white">systems</span>           List star systems');
   print('  <span class="white">map</span>               Galaxy map');
   printBlank();
   print('<span class="yellow">Docking:</span>');
-  print('  <span class="white">dock</span>              Dock at nearby station');
+  print('  <span class="white">dock</span>              Dock at nearby station (0.2 AU range)');
   print('  <span class="white">launch</span>            Undock');
   print('  <span class="white">refuel</span>            Refuel at station');
   printBlank();
-  print('<span class="white">Shortcuts:</span> l=look, st=status, sc=scan, h=heading, b=bearing, th=thrust, d=dock, w=warp');
+  print('<span class="white">Shortcuts:</span> l=look, st=status, sc=scan, h=heading, b=bearing, th=thrust, d=dock, w=warp, orb=orbit');
   printSep();
 }, 'Show help');
 
@@ -857,38 +1033,100 @@ function updateAutopilot() {
   const target = ship.autopilotTarget;
   const d = dist3(ship.pos, target.pos);
 
-  // Update heading/bearing toward target
+  // Update heading/bearing toward target continuously
   const dx = target.pos.x - ship.pos.x;
   const dy = target.pos.y - ship.pos.y;
   const dz = target.pos.z - ship.pos.z;
-  ship.heading = ((radToDeg(Math.atan2(dy, dx)) % 360) + 360) % 360;
+  const newHeading = ((radToDeg(Math.atan2(dy, dx)) % 360) + 360) % 360;
   const horizDist = Math.sqrt(dx*dx + dy*dy);
-  ship.bearing = radToDeg(Math.atan2(dz, horizDist));
+  const newBearing = radToDeg(Math.atan2(dz, horizDist));
 
-  const arrivalDist = target.objType === OBJECT_TYPES.STATION ? 0.05 : 0.2;
-  const decelDist = Math.max(1.0, d * 0.3);
+  // Announce significant heading changes (>5 degrees)
+  const headingDiff = Math.abs(newHeading - ship.heading);
+  if (headingDiff > 5 && headingDiff < 355 && gameTime % 60 === 0) {
+    print(`<span class="dim">Autopilot: Adjusting heading to ${newHeading.toFixed(1)}&deg;</span>`);
+  }
+
+  ship.heading = newHeading;
+  ship.bearing = newBearing;
+
+  const arrivalDist = target.objType === OBJECT_TYPES.STATION ? 0.08 : 0.15;
+  // Use stored start distance for deceleration calculation
+  const decelDist = Math.max(0.5, ship.autopilotStartDist * 0.4);
+
+  // Distance-based announcements
+  const startDist = ship.autopilotStartDist;
+  if (startDist > 0) {
+    const progress = 1 - (d / startDist);
+    const lastProgress = 1 - (ship.autopilotLastAnnounceDist / startDist);
+    // Announce at 25%, 50%, 75% progress
+    const milestones = [0.25, 0.5, 0.75];
+    for (const m of milestones) {
+      if (progress >= m && lastProgress < m) {
+        print(`<span class="dim">Autopilot: ${Math.round(m * 100)}% of journey complete. Distance remaining: ${fmtDist(d)}</span>`);
+        break;
+      }
+    }
+    ship.autopilotLastAnnounceDist = d;
+  }
 
   switch (ship.autopilotPhase) {
     case 'accelerating':
-      ship.thrust = Math.min(100, ship.thrust + 5);
-      if (d < decelDist) ship.autopilotPhase = 'decelerating';
+      ship.thrust = Math.min(100, ship.thrust + 2);
+      // Switch to cruising at full thrust
+      if (ship.thrust >= 100) {
+        ship.autopilotPhase = 'cruising';
+        print(`<span class="dim">Autopilot: Cruising speed reached. Heading ${newHeading.toFixed(1)}&deg; toward ${target.name}.</span>`);
+      }
+      // Start decelerating when we're within decel distance
+      if (d < decelDist) {
+        ship.autopilotPhase = 'decelerating';
+        print(`<span class="dim">Autopilot: Beginning deceleration approach to ${target.name}. Distance: ${fmtDist(d)}</span>`);
+      }
       break;
-    case 'decelerating':
+    case 'cruising':
+      ship.thrust = 100;
+      if (d < decelDist) {
+        ship.autopilotPhase = 'decelerating';
+        print(`<span class="dim">Autopilot: Beginning deceleration approach to ${target.name}. Distance: ${fmtDist(d)}</span>`);
+      }
+      break;
+    case 'decelerating': {
       if (d < arrivalDist) {
         ship.autopilotPhase = 'arrived';
         ship.thrust = 0;
         ship.vel = { x: 0, y: 0, z: 0 };
+        ship.speed = 0;
         print(`<span class="green bold">Arrived at ${target.name}.</span>`);
         if (target.objType === OBJECT_TYPES.STATION) {
           print('Type <span class="white">dock</span> to dock.');
+        } else if (target.objType === OBJECT_TYPES.PLANET) {
+          print(`You are near <span class="cyan">${target.name}</span>. Type <span class="white">orbit ${target.name}</span> to enter orbit.`);
+          if (target.atmosphere) {
+            print(`<span class="yellow">Atmosphere detected:</span> ${target.atmosphere.type} (${target.atmosphere.composition})`);
+          }
         }
         ship.autopilotTarget = null;
         ship.autopilotPhase = 'idle';
         return;
       }
-      // Decelerate proportionally
-      ship.thrust = Math.max(5, Math.floor((d / decelDist) * 80));
+      // Proportional deceleration based on distance to target vs decel zone
+      const decelRatio = d / decelDist;
+      ship.thrust = Math.max(3, Math.floor(decelRatio * 100));
+      // Counter-thrust: actively reduce velocity as we get close
+      const spd = shipSpeedMag();
+      if (d < 0.5 && spd > 0.01) {
+        ship.vel.x *= 0.95;
+        ship.vel.y *= 0.95;
+        ship.vel.z *= 0.95;
+      }
+      if (d < 0.2 && spd > 0.005) {
+        ship.vel.x *= 0.9;
+        ship.vel.y *= 0.9;
+        ship.vel.z *= 0.9;
+      }
       break;
+    }
   }
 }
 
@@ -905,6 +1143,19 @@ function updatePhysics() {
     return;
   }
 
+  // Orbiting: follow the planet
+  if (ship.orbiting) {
+    const planet = ship.orbiting;
+    const orbitRadius = ship.orbitRadius || 0.05;
+    ship.orbitAngle = (ship.orbitAngle + 0.5) % 360;
+    ship.pos.x = planet.pos.x + orbitRadius * Math.cos(degToRad(ship.orbitAngle));
+    ship.pos.y = planet.pos.y + orbitRadius * Math.sin(degToRad(ship.orbitAngle));
+    ship.pos.z = planet.pos.z;
+    ship.vel = { x: 0, y: 0, z: 0 };
+    ship.speed = 0;
+    return;
+  }
+
   if (ship.thrust > 0 && ship.fuel > 0) {
     const dir = shipDir();
     const accel = (ship.thrust / 100) * 0.005 * ship.warpFactor;
@@ -914,6 +1165,41 @@ function updatePhysics() {
     ship.fuel -= ship.thrust * 0.002 * ship.warpFactor;
     if (ship.fuel < 0) ship.fuel = 0;
   }
+
+  // Gravity well effects
+  let newGravWell = null;
+  allObjects.forEach(obj => {
+    if (!obj.gravityWellRadius) return;
+    const d = dist3(ship.pos, obj.pos);
+    if (d < obj.gravityWellRadius && d > 0.001) {
+      // Apply gentle gravitational pull toward the object
+      const pullStrength = 0.0002 * (obj.gravityWellRadius / d);
+      const dx = obj.pos.x - ship.pos.x;
+      const dy = obj.pos.y - ship.pos.y;
+      const dz = obj.pos.z - ship.pos.z;
+      ship.vel.x += (dx / d) * pullStrength;
+      ship.vel.y += (dy / d) * pullStrength;
+      ship.vel.z += (dz / d) * pullStrength;
+      // Track the strongest gravity well
+      if (!newGravWell || obj.gravityWellRadius > newGravWell.gravityWellRadius) {
+        newGravWell = obj;
+      }
+    }
+  });
+
+  // Announce gravity well entry/exit
+  if (newGravWell && newGravWell !== ship.inGravityWell) {
+    print(`<span class="yellow">Entering gravity well of <span class="cyan">${newGravWell.name}</span>.</span>`);
+    if (newGravWell.atmosphere) {
+      print(`<span class="yellow">Atmosphere detected:</span> <span class="white">${newGravWell.atmosphere.type}</span> (${newGravWell.atmosphere.composition})`);
+      if (newGravWell.atmosphere.hazard) {
+        print(`<span class="red">WARNING: ${newGravWell.atmosphere.hazard}</span>`);
+      }
+    }
+  } else if (!newGravWell && ship.inGravityWell) {
+    print(`<span class="dim">Exiting gravity well of ${ship.inGravityWell.name}.</span>`);
+  }
+  ship.inGravityWell = newGravWell;
 
   // Speed cap
   const spd = shipSpeedMag();
@@ -925,12 +1211,12 @@ function updatePhysics() {
     ship.vel.z *= ratio;
   }
 
-  // Slight drag for game feel
+  // Drag when no thrust - stronger drag to actually stop
   if (ship.thrust === 0) {
-    ship.vel.x *= 0.999;
-    ship.vel.y *= 0.999;
-    ship.vel.z *= 0.999;
-    if (shipSpeedMag() < 0.00001) {
+    ship.vel.x *= 0.995;
+    ship.vel.y *= 0.995;
+    ship.vel.z *= 0.995;
+    if (shipSpeedMag() < 0.0001) {
       ship.vel.x = 0; ship.vel.y = 0; ship.vel.z = 0;
     }
   }
@@ -1030,6 +1316,20 @@ function drawRadar() {
       radarCtx.fill();
     }
 
+    // Draw gravity well radius for planets
+    if (obj.gravityWellRadius && (obj.objType === OBJECT_TYPES.PLANET || obj.objType === OBJECT_TYPES.STAR)) {
+      const gwScreenDist = (obj.gravityWellRadius / range) * radarRadius;
+      if (gwScreenDist > 2 && gwScreenDist < radarRadius) {
+        radarCtx.strokeStyle = obj === ship.inGravityWell ? '#440' : '#220';
+        radarCtx.lineWidth = 1;
+        radarCtx.setLineDash([2, 4]);
+        radarCtx.beginPath();
+        radarCtx.arc(sx, sy, gwScreenDist, 0, Math.PI * 2);
+        radarCtx.stroke();
+        radarCtx.setLineDash([]);
+      }
+    }
+
     // Label for non-moons
     if (obj.objType !== OBJECT_TYPES.MOON || d < range * 0.15) {
       radarCtx.fillStyle = '#060';
@@ -1108,6 +1408,15 @@ function updateInfoPanel() {
   if (ship.docked) {
     html += `<div class="info-row"><span class="info-label">Docked</span><span class="info-val" style="color:#fff">${ship.docked.name}</span></div>`;
   }
+  if (ship.orbiting) {
+    html += `<div class="info-row"><span class="info-label">Orbiting</span><span class="info-val" style="color:#0ff">${ship.orbiting.name}</span></div>`;
+    if (ship.orbiting.atmosphere) {
+      html += `<div class="info-row"><span class="info-label">Atmo</span><span class="info-val">${ship.orbiting.atmosphere.type}</span></div>`;
+    }
+  }
+  if (ship.inGravityWell && !ship.orbiting && !ship.docked) {
+    html += `<div class="info-row"><span class="info-label">Grav Well</span><span class="info-val" style="color:#ff0">${ship.inGravityWell.name}</span></div>`;
+  }
   infoPanel.innerHTML = html;
 }
 
@@ -1173,11 +1482,56 @@ document.addEventListener('click', () => cmdInput.focus());
 //  GAME LOOP
 // ============================================================
 
+function updateProximityAnnouncements() {
+  if (ship.docked || ship.orbiting) return;
+  if (gameTime % 30 !== 0) return; // Check every half second at 60fps
+
+  const announceRange = 0.5; // AU
+  const passRange = 2.0; // AU for "passing" announcement
+  const nearby = getNearbyObjects(passRange);
+
+  nearby.forEach(obj => {
+    const d = dist3(ship.pos, obj.pos);
+    const lastDist = ship.lastProximityAnnounce[obj.id];
+    const spd = shipSpeedMag();
+
+    if (spd < 0.001) return; // Only announce when moving
+
+    // Announce entering close range of objects
+    if (d < announceRange && (!lastDist || lastDist >= announceRange)) {
+      const typeColor = obj.objType === OBJECT_TYPES.STAR ? 'yellow' :
+                        obj.objType === OBJECT_TYPES.STATION ? 'white' :
+                        obj.objType === OBJECT_TYPES.GATE ? 'magenta' : 'cyan';
+      print(`<span class="dim">Passing near <span class="${typeColor}">${obj.name}</span> [${obj.objType}] - ${fmtDist(d)}</span>`);
+
+      if (obj.objType === OBJECT_TYPES.PLANET && obj.atmosphere) {
+        print(`<span class="dim">  Atmosphere: ${obj.atmosphere.type} (${obj.atmosphere.composition})</span>`);
+      }
+      if (obj.objType === OBJECT_TYPES.STATION) {
+        print(`<span class="dim">  Docking available. Type <span class="white">stop</span> then <span class="white">dock</span>.</span>`);
+      }
+    }
+
+    // Announce entering sensor range of planets with moons
+    if (d < passRange && (!lastDist || lastDist >= passRange) && obj.objType === OBJECT_TYPES.PLANET) {
+      // Check for moons
+      const moons = allObjects.filter(m => m.objType === OBJECT_TYPES.MOON && m.orbitParent === obj);
+      if (moons.length > 0) {
+        const moonNames = moons.map(m => m.name).join(', ');
+        print(`<span class="dim">Sensors detect ${moons.length} moon(s) orbiting ${obj.name}: ${moonNames}</span>`);
+      }
+    }
+
+    ship.lastProximityAnnounce[obj.id] = d;
+  });
+}
+
 function gameLoop() {
   gameTime++;
   updateOrbits();
   updateAutopilot();
   updatePhysics();
+  updateProximityAnnouncements();
   drawRadar();
   updateInfoPanel();
   requestAnimationFrame(gameLoop);
